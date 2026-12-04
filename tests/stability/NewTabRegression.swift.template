@@ -28,15 +28,20 @@ final class SessionManager {
     func deactivate(_ session: GeckoSession) { session.active = false }
     // CREATE_SESSION_METHOD
 }
+final class Handler { func scheduleFaviconUpdate() {} }
+final class FaviconStore { func cachedFavicon(for uri: String) -> String? { nil } }
 final class TabState { var openerTabID: UUID? }
 final class Tab {
     let id: UUID
     var session: GeckoSession
     let isPrivate: Bool
+    var mode: TabMode { isPrivate ? .private : .regular }
     let state = TabState()
+    let sessionHandler: Handler
     var url: String?
     var favicon: String?
-    init(id: UUID = UUID(), session: GeckoSession, isPrivate: Bool) {
+    init(id: UUID = UUID(), session: GeckoSession, sessionHandler: Handler = Handler(), isPrivate: Bool) {
+        self.sessionHandler = sessionHandler
         self.id = id; self.session = session; self.isPrivate = isPrivate
     }
 }
@@ -52,7 +57,7 @@ final class Delegate {
         sawClosedTab = manager.regularTabs.contains { !$0.session.isOpen() }
             || manager.privateTabs.contains { !$0.session.isOpen() }
     }
-    func tabManager(_ manager: TabManagerImplementation, animateNewTabSelectionAt index: Int, completion: @escaping () -> Void) {
+    func tabManager(_ manager: TabManagerImplementation, animateNewTabSelectionTo tab: Tab, completion: @escaping () -> Void) {
         if immediate { completion() } else { pending = completion }
     }
 }
@@ -63,7 +68,18 @@ final class TabManagerImplementation {
     var selectedRegularTabIndex = 0
     var selectedPrivateTabIndex = 0
     let sessionManager = SessionManager()
-    let sessionDelegates = SessionDelegates()
+    var tabManager: TabManagerImplementation { self }
+    let faviconStore = FaviconStore()
+    func sessionDelegates(for handler: Handler) -> SessionDelegates { SessionDelegates() }
+    func currentTab(for session: GeckoSession) -> Tab? { (regularTabs + privateTabs).first { $0.session === session } }
+    func makeSessionHandler() -> Handler { Handler() }
+    func index(of tab: Tab) -> Int? { tabs(for: tab.mode).firstIndex { $0 === tab } }
+    func selectTab(_ tab: Tab) { if let i = index(of: tab) { selectTab(at: i, mode: tab.mode) } }
+    func insert(_ tab: Tab, at index: Int?) {
+        if tab.isPrivate { privateTabs.insert(tab, at: index ?? privateTabs.count) }
+        else { regularTabs.insert(tab, at: index ?? regularTabs.count) }
+    }
+    func notifyUpdate(for tab: Tab, reason: TabManagerUpdateReason) {}
     let permissionCoordinator = PermissionCoordinator()
     var delegate: Delegate? = Delegate()
     var replacements = 0

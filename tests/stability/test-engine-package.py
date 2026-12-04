@@ -80,6 +80,16 @@ class EnginePackageTests(unittest.TestCase):
                     extra_libraries={"libEGL.dylib", "libGLESv2.dylib"}, missing=missing,
                 )
 
+    def test_0233_requires_both_metal_angle_libraries(self):
+        commit = engine.RELEASE_0233_COMMIT
+        for missing in [None, "libEGL.dylib", "libGLESv2.dylib"]:
+            with self.subTest(missing=missing):
+                self.check_020_package(
+                    "0233", "0.23.3", commit, "0.23.3", commit[:7],
+                    engine_tag="FIREFOX_161_0_RELEASE", gecko_version="161.0",
+                    extra_libraries={"libEGL.dylib", "libGLESv2.dylib"}, missing=missing,
+                )
+
     def check_020_package(self, release, expected_version, commit, version, build, *,
                           engine_tag="FIREFOX_159_0_RELEASE", gecko_version="159.0",
                           extra_libraries=frozenset(), missing=None):
