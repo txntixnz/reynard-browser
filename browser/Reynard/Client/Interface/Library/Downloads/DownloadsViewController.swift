@@ -277,11 +277,7 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
     }
     
     private func openDownloadsFolder() {
-        guard let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return
-        }
-        
-        let downloadsURL = documentsURL.appendingPathComponent("Downloads", isDirectory: true)
+        guard let downloadsURL = DownloadStore.shared.downloadFolderURL else { return }
         let encodedPath = downloadsURL.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
         guard let filesURL = URL(string: "shareddocuments://\(encodedPath)") else {
             return
@@ -626,6 +622,7 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
         AlertPresenter.show(
             title: NSLocalizedString("Cancel Download?", comment: ""),
             message: String(format: NSLocalizedString("Do you want to stop downloading %@?", comment: "File name"), item.fileName),
+            in: view.window,
             buttons: [
                 AlertPresenter.Button(title: NSLocalizedString("Keep Downloading", comment: ""), style: .cancel) {
                     completion(false)

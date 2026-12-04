@@ -21,7 +21,7 @@ import Foundation
 }
 @MainActor final class Tab { var session = GeckoSession() }
 @MainActor final class TabManager { var selectedTab: Tab? = Tab() }
-@MainActor final class BrowserChrome { var isAddressBarEditing = false }
+@MainActor final class BrowserChrome { final class AddressBar { var isEditingText = false }; let addressBar = AddressBar() }
 @MainActor final class ContentView {
     var displaying = true
     func isDisplaying(session: GeckoSession) -> Bool { displaying }
@@ -67,10 +67,10 @@ import Foundation
         check(session.hardwareFocusCalls == 1, "missing responder ownership can still be restored")
         browser.restore(GeckoSession())
         check(session.hardwareFocusCalls == 1, "stale sessions cannot reclaim keyboard focus")
-        browser.browserChrome.isAddressBarEditing = true
+        browser.browserChrome.addressBar.isEditingText = true
         browser.restore(session)
         check(session.hardwareFocusCalls == 1, "address bar editing keeps its keyboard focus")
-        browser.browserChrome.isAddressBarEditing = false
+        browser.browserChrome.addressBar.isEditingText = false
         session.engineView!.window!.windowScene!.activationState = .background
         browser.restore(session)
         check(session.hardwareFocusCalls == 1, "background windows cannot reclaim keyboard focus")

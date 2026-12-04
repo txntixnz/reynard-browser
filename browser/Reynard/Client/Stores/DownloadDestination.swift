@@ -25,6 +25,11 @@ final class DownloadDestination {
         return folder(for: bookmark)?.lastPathComponent ?? NSLocalizedString("Choose folder again", comment: "")
     }
 
+    func selectedDirectory(fallback: URL) -> URL? {
+        guard let bookmark = defaults.data(forKey: key) else { return fallback }
+        return folder(for: bookmark)
+    }
+
     func select(_ url: URL) throws {
         let granted = url.startAccessingSecurityScopedResource()
         defer { if granted { url.stopAccessingSecurityScopedResource() } }

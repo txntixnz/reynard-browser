@@ -14,7 +14,9 @@ parser.add_argument("--released-engine", action="store_true", help="Use the unto
 args = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[2]
 subprocess.run(["python3", str(ROOT / "tests/stability/test-engine-package.py")], check=True)
-TAB_SOURCE = ROOT / "browser/Reynard/Client/TabManagement/TabManagerImpl.swift"
+TAB_SOURCE = ROOT / "browser/Reynard/Client/TabManagement/TabManager.swift"
+HANDLER = TAB_SOURCE.with_name("TabSessionHandler.swift")
+URL_UTILS = ROOT / "browser/Reynard/Client/Shared/URLUtils.swift"
 SESSION_SOURCE = ROOT / "browser/Reynard/Client/SessionManagement/SessionManager.swift"
 
 
@@ -33,16 +35,15 @@ session_methods = "\n".join(method(SESSION_SOURCE, sig) for sig in [
 tab_methods = "\n".join(method(TAB_SOURCE, sig) for sig in [
     "func applicationWillResignActive(",
     "func applicationDidBecomeActive(",
-    "private func restoredURL(", "private func displayedURL(",
-    "private func hasDisplayURL(", "private func restorableSessionState(",
+    "private func restorableSessionState(",
     "private func prepareRestoration(\n", "private func prepareRestoration(for",
     "private func restoreTabIfNeeded(", "private func recoverSelectedSessionIfNeeded(",
-    "private func handleSessionTermination(",
-    "func onSessionStateChange(", "func onSlowScript(",
-])
+    "func handleSessionTermination(",
+]) + "\n" + "\n".join(method(HANDLER, sig) for sig in ["func onSessionStateChange(", "func onSlowScript("])
 state_source = (ROOT / "browser/GeckoView/Session/GeckoSessionState.swift").read_text()
 payload_source = (ROOT / "browser/GeckoView/Support/PayloadValue.swift").read_text()
 template = (ROOT / "tests/stability/Regression.swift.template").read_text()
+template = template.replace("// URL_METHOD", method(URL_UTILS, "static func restorableURL("))
 source = template.replace("// SESSION_METHODS", session_methods).replace(
     "// TAB_METHODS", tab_methods
 ).replace("// STATE_SOURCE", state_source).replace("// PAYLOAD_SOURCE", payload_source)
@@ -88,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix="reynard-stability-") as tmp:
     popup_template = (ROOT / "tests/stability/NewTabRegression.swift.template").read_text()
     popup_source = popup_template.replace(
         "// CREATE_SESSION_METHOD", method(SESSION_SOURCE, "func createSession(")
-    ).replace("// NEW_SESSION_METHOD", method(TAB_SOURCE, "func onNewSession("))
+    ).replace("// NEW_SESSION_METHOD", "\n".join([method(HANDLER, "func onNewSession("), method(TAB_SOURCE, "func addNewWindowTab("), method(TAB_SOURCE, "private func selectWithAnimation(")]))
     swift_file.write_text(popup_source)
     subprocess.run(["swiftc", "-swift-version", "5", str(swift_file), "-o", str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
