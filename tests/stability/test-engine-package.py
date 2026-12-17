@@ -90,6 +90,16 @@ class EnginePackageTests(unittest.TestCase):
                     extra_libraries={"libEGL.dylib", "libGLESv2.dylib"}, missing=missing,
                 )
 
+    def test_0251_requires_both_metal_angle_libraries(self):
+        commit = engine.RELEASE_0251_COMMIT
+        for missing in [None, "libEGL.dylib", "libGLESv2.dylib"]:
+            with self.subTest(missing=missing):
+                self.check_020_package(
+                    "0251", "0.25.1", commit, "0.25.1", commit[:7],
+                    engine_tag="FIREFOX_162_0_RELEASE", gecko_version="162.0",
+                    extra_libraries={"libEGL.dylib", "libGLESv2.dylib"}, missing=missing,
+                )
+
     def check_020_package(self, release, expected_version, commit, version, build, *,
                           engine_tag="FIREFOX_159_0_RELEASE", gecko_version="159.0",
                           extra_libraries=frozenset(), missing=None):
@@ -98,6 +108,8 @@ class EnginePackageTests(unittest.TestCase):
             (root / "engine").mkdir()
             (root / "engine/release.txt").write_text(f"{engine_tag}\n")
             shutil.copytree(ROOT / "tools/prebuilt-gecko-headers-020", root / "tools/prebuilt-gecko-headers-020")
+            if release == "0251":
+                shutil.copytree(ROOT / "tools/prebuilt-gecko-headers-0251", root / "tools/prebuilt-gecko-headers-0251")
             package = root / "release.tipa"
             with zipfile.ZipFile(package, "w") as archive:
                 archive.writestr(engine.PREFIX + "Info.plist", plistlib.dumps({
@@ -124,6 +136,10 @@ class EnginePackageTests(unittest.TestCase):
             for library in extra_libraries:
                 self.assertEqual((dist / "bin" / library).read_bytes(), b"fixture")
             bridge = (dist / "include/GeckoView/GeckoViewSwiftSupport.h").read_text()
+            if release == "0251":
+                self.assertIn("GeckoViewFetch(", bridge)
+                self.assertIn("KillContentProcesses(", (dist / "include/GeckoView/IOSBootstrap.h").read_text())
+                self.assertIn("NS_BASE_STREAM_INCOMPLETE", (dist / "include/ErrorList.h").read_text())
             self.assertIn("@protocol GeckoViewKeyCommandDelegate", bridge)
             self.assertIn("errorPageURI", bridge)
             self.assertIn("reloadWithHttpsOnlyExceptionForPageURI:", bridge)

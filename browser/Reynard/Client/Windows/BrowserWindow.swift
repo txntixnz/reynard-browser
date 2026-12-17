@@ -39,6 +39,7 @@ final class BrowserWindow {
     func sceneDidBecomeActive() {
         GeckoRuntime.recordDiagnostic("scene became active \(GeckoRuntime.backgroundDiagnosticSnapshot)")
         rootViewController.screenOrientationController.start()
+        WebNotificationController.shared.start()
         browser.sessionManager.applicationDidBecomeActive()
         browser.tabManager.applicationDidBecomeActive()
     }

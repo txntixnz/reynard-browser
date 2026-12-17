@@ -21,4 +21,7 @@ FOUNDATION_EXPORT const unsigned char GeckoViewVersionString[];
 #import <GeckoView/GeckoViewSwiftSupport.h>
 #import <GeckoView/IOSBootstrap.h>
 
+// Install once per Gecko child view, including when a tab is reattached.
+FOUNDATION_EXPORT void GeckoInstallEmptyFieldPaste(UIView * _Nonnull view);
+
 #endif /* GeckoView_h */

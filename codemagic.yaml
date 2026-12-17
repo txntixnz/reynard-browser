@@ -1,14 +1,14 @@
-# Reynard 0.23.3 / Gecko 161.0 / iOS 16 / TrollStore
+# Reynard 0.25.1 / Gecko 162.0 / iOS 16 / TrollStore
 # Codemagic PERSONAL FREE plan only. Do not enable billing.
 # This workflow uses ONLY the free macOS M2 instance and has NO automatic triggers.
-# Run manually from the ios16-v0233-custom-fixes branch.
+# Run manually from the ios16-v0251-custom-fixes branch.
 workflows:
-  reynard-ios16-0233-trollstore:
-    name: Reynard 0.23.3 + iOS 16 fixes (TrollStore)
+  reynard-ios16-0251-trollstore:
+    name: Reynard 0.25.1 + iOS 16 fixes (TrollStore)
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      xcode: '26.6'
+      xcode: latest
       vars:
         # Required by prepare-prebuilt-gecko.py: compare official release commits to HEAD.
         CM_CLONE_UNSHALLOW: 'true'
@@ -20,7 +20,6 @@ workflows:
         GIT_CONFIG_VALUE_0: 'none'
     cache:
       cache_paths:
-        - $CM_BUILD_DIR/support/idevice/target
         - $HOME/.cargo/registry
         - $HOME/.cargo/git
     scripts:
@@ -29,14 +28,14 @@ workflows:
           set -euo pipefail
           test "$(uname -s)" = Darwin
           test "$(uname -m)" = arm64
-          if [ "${CM_BRANCH:-}" != 'ios16-v0233-custom-fixes' ]; then
-            echo 'Refusing to build a different branch; choose ios16-v0233-custom-fixes.' >&2
+          if [ "${CM_BRANCH:-}" != 'ios16-v0251-custom-fixes' ]; then
+            echo 'Refusing to build a different branch; choose ios16-v0251-custom-fixes.' >&2
             exit 1
           fi
-          test "$(cat engine/release.txt)" = 'FIREFOX_161_0_RELEASE'
+          test "$(cat engine/release.txt)" = 'FIREFOX_162_0_RELEASE'
           xcodebuild -version
           python3 --version
-          git cat-file -e '337bc70141cbe52f2a6d57ff50f051f12041a53e^{commit}'
+          git cat-file -e 'b23e5bec6bf3e140294009400d06b2bcedaaa1b8^{commit}'
       - name: Run browser stability and packaging regression tests
         script: |
           set -euo pipefail
@@ -50,14 +49,13 @@ workflows:
             brew install ldid
           fi
           python3 -c 'import hashlib; assert hasattr(hashlib, "file_digest")'
-      - name: Verify and extract the official 0.23.3 Gecko 161.0 engine
+      - name: Verify and extract the official 0.25.1 Gecko 162.0 engine
         script: |
           set -euo pipefail
-          python3 tools/release/prepare-prebuilt-gecko.py --release-0233
+          python3 tools/release/prepare-prebuilt-gecko.py --release-0251
       - name: Initialize iDevice support and Rust toolchain
         script: |
           set -euo pipefail
-          git submodule update --init --recursive support/idevice
           export PATH="$HOME/.cargo/bin:$(brew --prefix)/opt/rustup/bin:$PATH"
           if ! command -v rustup >/dev/null 2>&1; then
             brew install rustup
@@ -66,11 +64,11 @@ workflows:
           rustup default stable
           rustup target add aarch64-apple-ios
           rustc --version
-      - name: Build iDevice support library
+      - name: Build iDevice and ZIPFoundation libraries
         script: |
           set -euo pipefail
           export PATH="$HOME/.cargo/bin:$(brew --prefix)/opt/rustup/bin:$PATH"
-          ./tools/development/build-idevice.sh
+          ./tools/development/build-deps.sh
       - name: Compile Reynard app and GeckoView helpers
         script: |
           set -euo pipefail

@@ -45,6 +45,9 @@ RELEASE_0221_URL = "https://github.com/minh-ton/reynard-browser/releases/downloa
 RELEASE_0233_COMMIT = "337bc70141cbe52f2a6d57ff50f051f12041a53e"
 RELEASE_0233_SHA256 = "5ba57df931f90b9d59937ff4de4e7b49fd346896e8327b53799635e1591a44d4"
 RELEASE_0233_URL = "https://github.com/minh-ton/reynard-browser/releases/download/0.23.3/Reynard-TrollStore.tipa"
+RELEASE_0251_COMMIT = "b23e5bec6bf3e140294009400d06b2bcedaaa1b8"
+RELEASE_0251_SHA256 = "c99a8665cb2363f46e5e6ce1fd5211c0d1cab5632e0281da2fcc04a8fee0ff3f"
+RELEASE_0251_URL = "https://github.com/minh-ton/reynard-browser/releases/download/0.25.1/Reynard-TrollStore.tipa"
 PREFIX = "Payload/Reynard.app/"
 RUNTIME = PREFIX + "Frameworks/GeckoView.framework/Frameworks/"
 LIBRARIES = {"XUL", "libfreebl3.dylib", "liblgpllibs.dylib", "libmozinference.dylib",
@@ -118,6 +121,7 @@ def main():
     modes.add_argument("--release-0201", action="store_true")
     modes.add_argument("--release-0221", action="store_true")
     modes.add_argument("--release-0233", action="store_true")
+    modes.add_argument("--release-0251", action="store_true")
     parser.add_argument("--compile-check-only", action="store_true",
                         help="Allow editor implementation changes for app compilation; packaging is disabled")
     args = parser.parse_args()
@@ -160,7 +164,14 @@ def main():
         engine_tag = "FIREFOX_161_0_RELEASE"
         expected_digest = RELEASE_0233_SHA256
         release_url = RELEASE_0233_URL
-    release_build = engine_commit[:7] if is_release_017 or args.release_018 or args.release_019 or is_release_020 or args.release_0221 or args.release_0233 else BUILD
+    if args.release_0251:
+        engine_commit = RELEASE_0251_COMMIT
+        version = "0.25.1"
+        engine_tag = "FIREFOX_162_0_RELEASE"
+        expected_digest = RELEASE_0251_SHA256
+        release_url = RELEASE_0251_URL
+    modern_engine = args.release_0221 or args.release_0233 or args.release_0251
+    release_build = engine_commit[:7] if is_release_017 or args.release_018 or args.release_019 or is_release_020 or modern_engine else BUILD
     if args.compile_check_only and not args.keyboard_engine:
         parser.error("--compile-check-only requires --keyboard-engine")
     verify_engine_sources(engine_commit, args.compile_check_only)
@@ -185,7 +196,7 @@ def main():
     dist = ROOT / "engine/firefox/obj-aarch64-apple-ios/dist"
     binary_dir = dist / "bin"
     binary_dir.mkdir(parents=True, exist_ok=True)
-    required_libraries = LIBRARIES | ANGLE_LIBRARIES if args.release_0221 or args.release_0233 else LIBRARIES
+    required_libraries = LIBRARIES | ANGLE_LIBRARIES if modern_engine else LIBRARIES
     with zipfile.ZipFile(package) as archive:
         info = plistlib.loads(archive.read(PREFIX + "Info.plist"))
         expected_build = KEYBOARD_COMMIT[:7] if args.keyboard_engine else release_build
@@ -223,9 +234,11 @@ def main():
     if not all((binary_dir / item).exists() for item in ("chrome.manifest", "chrome", "components", "defaults", "res")):
         raise RuntimeError("Released engine runtime resources are missing")
     include = dist / "include"
-    headers = "tools/prebuilt-gecko-headers-020" if is_release_020 or args.release_0221 or args.release_0233 else "tools/prebuilt-gecko-headers-019" if args.release_019 else "tools/prebuilt-gecko-headers-018" if args.release_018 else "tools/prebuilt-gecko-headers-017" if is_release_017 else "tools/prebuilt-gecko-headers"
+    headers = "tools/prebuilt-gecko-headers-020" if is_release_020 or modern_engine else "tools/prebuilt-gecko-headers-019" if args.release_019 else "tools/prebuilt-gecko-headers-018" if args.release_018 else "tools/prebuilt-gecko-headers-017" if is_release_017 else "tools/prebuilt-gecko-headers"
     shutil.copytree(ROOT / headers, include, dirs_exist_ok=True)
-    gecko_version = "161.0" if args.release_0233 else "160.0" if args.release_0221 else "159.0" if is_release_020 else "158.0.1" if args.release_019 else "158.0" if args.release_018 else "157.0.1" if is_release_017 else "157.0"
+    if args.release_0251:
+        shutil.copytree(ROOT / "tools/prebuilt-gecko-headers-0251", include, dirs_exist_ok=True)
+    gecko_version = "162.0" if args.release_0251 else "161.0" if args.release_0233 else "160.0" if args.release_0221 else "159.0" if is_release_020 else "158.0.1" if args.release_019 else "158.0" if args.release_018 else "157.0.1" if is_release_017 else "157.0"
     (include / "mozilla-config.h").write_text(f'#define MOZILLA_VERSION "{gecko_version}"\n')
     # The existing app packaging script expects this source theme directory.
     theme = ROOT / "engine/firefox/toolkit/mozapps/extensions/default-theme"
