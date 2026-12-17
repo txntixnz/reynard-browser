@@ -13,7 +13,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
         GeckoRuntime.recordDiagnostic("app launched build=\(build) iOS=\(UIDevice.current.systemVersion)")
-        JITController.shared.startBackgroundAudioIfNeeded()
         return true
     }
     

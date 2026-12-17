@@ -38,7 +38,7 @@ tab_methods = "\n".join(method(TAB_SOURCE, sig) for sig in [
     "private func restorableSessionState(",
     "private func prepareRestoration(\n", "private func prepareRestoration(for",
     "private func restoreTabIfNeeded(", "private func recoverSelectedSessionIfNeeded(",
-    "func handleSessionTermination(",
+    "func handleSessionTermination(", "private func suspend(_ tab:",
 ]) + "\n" + "\n".join(method(HANDLER, sig) for sig in ["func onSessionStateChange(", "func onSlowScript("])
 state_source = (ROOT / "browser/GeckoView/Session/GeckoSessionState.swift").read_text()
 payload_source = (ROOT / "browser/GeckoView/Support/PayloadValue.swift").read_text()

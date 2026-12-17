@@ -66,6 +66,7 @@ public class GeckoView: UIView {
         
         engineView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(engineView)
+        GeckoInstallEmptyFieldPaste(engineView)
         
         NSLayoutConstraint.activate([
             engineView.topAnchor.constraint(equalTo: topAnchor),
