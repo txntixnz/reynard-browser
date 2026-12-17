@@ -42,6 +42,15 @@ workflows:
           python3 tests/stability/run.py --released-engine
           python3 tests/stability/run-downloads.py
           python3 tests/stability/test-background-entitlements.py
+      - name: Check native Paste menu and Swift entry point
+        script: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          bridge=browser/Reynard/Bridging/Reynard-Bridging-Header.h
+          grep -Fxq '#import "View/EmptyFieldPaste.h"' "$bridge"
+          xcrun --sdk iphoneos clang -isysroot "$sdk" -target arm64-apple-ios16.0 -fobjc-arc -fblocks -fsyntax-only browser/GeckoView/View/EmptyFieldPaste.m
+          printf '%s\n' 'import UIKit' '@MainActor func install(_ view: UIView) { GeckoInstallEmptyFieldPaste(view) }' > "$TMPDIR/PasteCheck.swift"
+          xcrun --sdk iphoneos swiftc -typecheck -sdk "$sdk" -target arm64-apple-ios16.0 -import-objc-header browser/GeckoView/View/EmptyFieldPaste.h "$TMPDIR/PasteCheck.swift"
       - name: Install packaging tools only (no Apple signing account)
         script: |
           set -euo pipefail

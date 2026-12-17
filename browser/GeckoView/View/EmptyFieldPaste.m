@@ -1,4 +1,4 @@
-#import <UIKit/UIKit.h>
+#import "EmptyFieldPaste.h"
 #import <objc/runtime.h>
 
 // Implemented by the release engine's ChildView (GeckoEditableSupport.mm).
